@@ -1,0 +1,529 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Multer Notes</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;700&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        --bg-color: #121212;
+        --text-color: #e0e0e0;
+        --header-color: #bdbdbd;
+        --code-bg: #1e1e1e;
+        --code-text: #d4d4d4;
+        --code-keyword: #569cd6;
+        --code-string: #ce9178;
+        --code-comment: #6a9955;
+        --code-function: #dcdcaa;
+        --code-variable: #9cdcfe;
+        --code-const: #4fc1ff;
+        --code-html-tag: #569cd6;
+        --code-html-attr: #9cdcfe;
+        --code-html-val: #ce9178;
+      }
+
+      body {
+        font-family: 'Nunito', sans-serif;
+        background-color: var(--bg-color);
+        color: var(--text-color);
+        line-height: 1.6;
+        margin: 0;
+        padding: 20px;
+      }
+
+      .container {
+        max-width: 800px;
+        margin: auto;
+        padding: 20px;
+      }
+
+      h1,
+      h2,
+      h3 {
+        color: var(--header-color);
+        border-bottom: 2px solid #333;
+        padding-bottom: 5px;
+        margin-top: 2rem;
+      }
+
+      p,
+      li {
+        font-size: 1rem;
+        margin-bottom: 1rem;
+      }
+
+      strong {
+        color: #fff;
+      }
+
+      .code-container {
+        background-color: var(--code-bg);
+        border-radius: 8px;
+        padding: 15px;
+        overflow-x: auto;
+        font-family: 'Fira Code', 'Cascadia Code', 'Consolas', monospace;
+        font-size: 0.9rem;
+        margin-bottom: 1.5rem;
+        white-space: pre;
+      }
+
+      pre.code-block {
+        padding: 0;
+        margin: 0;
+        line-height: 1.5;
+      }
+
+      .language-bash,
+      .language-javascript,
+      .language-html {
+        font-size: 0.9em;
+      }
+
+      .token.keyword {
+        color: var(--code-keyword);
+      }
+      .token.string {
+        color: var(--code-string);
+      }
+      .token.comment {
+        color: var(--code-comment);
+      }
+      .token.function {
+        color: var(--code-function);
+      }
+      .token.variable {
+        color: var(--code-variable);
+      }
+      .token.const {
+        color: var(--code-const);
+      }
+      .token.punctuation {
+        color: #bdbdbd;
+      }
+      .token.operator {
+        color: #f8f8f2;
+      }
+      .token.tag {
+        color: var(--code-html-tag);
+      }
+      .token.attr-name {
+        color: var(--code-html-attr);
+      }
+      .token.attr-value {
+        color: var(--code-html-val);
+      }
+    </style>
+  </head>
+  <body>
+    <div class="container">
+      <p>
+        Multer is a **Node.js middleware** primarily used for handling
+        **multipart/form-data**, which is the encoding type used for uploading
+        files via an HTML form. It is built on top of the busboy library and
+        simplifies the complex process of handling file uploads in web
+        applications, especially when used with the Express.js framework.
+        Without a package like Multer, a developer would have to write
+        significant boilerplate code to parse the incoming file data.
+      </p>
+      <p>
+        Multer adds a `body` object and a `file` or `files` object to the
+        request (`req`) object in Express. The body object contains the values
+        of any text fields in the form, while the file or files object contains
+        the details of the uploaded files.
+      </p>
+
+      <h2>Multer Syntax and Key Concepts</h2>
+      <p>
+        To use Multer, you first need to install it in your Node.js project.
+      </p>
+
+      <div class="code-container">
+        <pre class="code-block language-bash">
+            <span class="token keyword">npm install</span> multer express
+        </pre>
+      </div>
+      <p>After installation, you can require it in your server file.</p>
+
+      <div class="code-container">
+        <pre class="code-block language-javascript">
+            <span class="token const">const</span> express <span class="token operator">=</span> <span class="token function">require</span><span class="token punctuation">(</span><span class="token string">'express'</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
+            <span class="token const">const</span> multer <span class="token operator">=</span> <span class="token function">require</span><span class="token punctuation">(</span><span class="token string">'multer'</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
+            <span class="token const">const</span> app <span class="token operator">=</span> <span class="token function">express</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
+        </pre>
+      </div>
+
+      <p>
+        Multer offers different methods for handling various types of file
+        uploads:
+      </p>
+      <ul>
+        <li>
+          <code>upload.single(fieldname)</code>: Accepts a single file for the
+          given `fieldname`. The file data will be available in `req.file`.
+        </li>
+        <li>
+          <code>upload.array(fieldname[, maxCount])</code>: Accepts an array of
+          files, all with the same `fieldname`. The files will be available in
+          `req.files`. You can optionally specify a `maxCount` to limit the
+          number of files.
+        </li>
+        <li>
+          <code>upload.fields(fields)</code>: Accepts a mix of files for
+          different fields, which is useful for uploading multiple file types at
+          once (e.g., an avatar and a gallery). The `fields` argument is an
+          array of objects, each with a `name` and optional `maxCount`. The
+          files will be in `req.files`, an object with field names as keys.
+        </li>
+        <li>
+          <code>upload.none()</code>: Accepts only text fields and will throw an
+          error if a file upload is attempted.
+        </li>
+        <li>
+          <code>upload.any()</code>: Accepts all files that come over the wire.
+          Use this with caution and only on routes where you're specifically
+          handling all uploaded files.
+        </li>
+      </ul>
+
+      <p>
+        The **storage engine** is a crucial part of Multer's configuration. It
+        determines where the uploaded files are stored. The two built-in options
+        are:
+      </p>
+      <ul>
+        <li>
+          <code>multer.diskStorage()</code>: Gives you full control over saving
+          files to the disk. You can specify both the `destination` directory
+          and a custom `filename` function to rename the file.
+        </li>
+        <li>
+          <code>multer.memoryStorage()</code>: Stores the files in memory as a
+          `Buffer` object. This is useful for processing files without writing
+          them to disk, such as uploading them directly to a cloud storage
+          service.
+        </li>
+      </ul>
+
+      <h2>Practical Example</h2>
+      <p>
+        Here is a complete, practical example of a simple Express server that
+        uses Multer to handle a single file upload.
+      </p>
+
+      <h3>Step 1: Frontend (index.html)</h3>
+      <p>
+        The HTML form must have two key attributes:
+        <code>method="post"</code> and
+        <code>enctype="multipart/form-data"</code>. The `enctype` is essential
+        for file uploads to work correctly. The `name` attribute of the
+        <code>&lt;input type="file"&gt;</code> element must match the fieldname
+        you specify in your Multer middleware.
+      </p>
+
+      <div class="code-container">
+        <pre class="code-block language-html">
+            <span class="token tag">&lt;!DOCTYPE html&gt;</span>
+            <span class="token tag">&lt;html&gt;</span>
+            <span class="token tag">&lt;head&gt;</span>
+            <span class="token tag">&lt;title&gt;</span>File Upload with Multer<span class="token tag">&lt;/title&gt;</span>
+            <span class="token tag">&lt;/head&gt;</span>
+            <span class="token tag">&lt;body&gt;</span>
+            <span class="token tag">&lt;h1&gt;</span>Upload a File<span class="token tag">&lt;/h1&gt;</span>
+            <span class="token tag">&lt;form</span> <span class="token attr-name">action</span><span class="token attr-value">="/upload"</span> <span class="token attr-name">method</span><span class="token attr-value">="post"</span> <span class="token attr-name">enctype</span><span class="token attr-value">="multipart/form-data"</span><span class="token tag">&gt;</span>
+            <span class="token tag">&lt;input</span> <span class="token attr-name">type</span><span class="token attr-value">="file"</span> <span class="token attr-name">name</span><span class="token attr-value">="myFile"</span> <span class="token attr-name">required</span><span class="token tag">&gt;</span>
+            <span class="token tag">&lt;button</span> <span class="token attr-name">type</span><span class="token attr-value">="submit"</span><span class="token tag">&gt;</span>Upload<span class="token tag">&lt;/button&gt;</span>
+            <span class="token tag">&lt;/form&gt;</span>
+            <span class="token tag">&lt;/body&gt;</span>
+            <span class="token tag">&lt;/html&gt;</span>
+        </pre>
+      </div>
+
+      <h3>Step 2: Backend (server.js)</h3>
+      <p>
+        This Node.js file sets up an Express server and uses Multer's
+        `diskStorage` to save the uploaded file to a directory named `uploads`.
+        It also defines a route to handle the POST request from the form.
+      </p>
+
+      <div class="code-container">
+        <pre class="code-block language-javascript">
+            <span class="token const">const</span> express <span class="token operator">=</span> <span class="token function">require</span><span class="token punctuation">(</span><span class="token string">'express'</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
+            <span class="token const">const</span> multer <span class="token operator">=</span> <span class="token function">require</span><span class="token punctuation">(</span><span class="token string">'multer'</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
+            <span class="token const">const</span> path <span class="token operator">=</span> <span class="token function">require</span><span class="token punctuation">(</span><span class="token string">'path'</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
+            <span class="token const">const</span> app <span class="token operator">=</span> <span class="token function">express</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
+
+            <span class="token const">const</span> PORT <span class="token operator">=</span> <span class="token number">3000</span><span class="token punctuation">;</span>
+
+            <span class="token comment">// Configure disk storage</span>
+            <span class="token const">const</span> storage <span class="token operator">=</span> multer<span class="token punctuation">.</span><span class="token function">diskStorage</span><span class="token punctuation">(</span><span class="token punctuation">{</span>
+                <span class="token function">destination</span><span class="token punctuation">:</span> <span class="token punctuation">(</span><span class="token variable">req</span><span class="token punctuation">,</span> <span class="token variable">file</span><span class="token punctuation">,</span> <span class="token variable">cb</span><span class="token punctuation">)</span> <span class="token operator">=></span> <span class="token punctuation">{</span>
+                    <span class="token comment">// Specify the directory where files will be stored.</span>
+                    <span class="token comment">// Make sure this directory exists!</span>
+                    <span class="token function">cb</span><span class="token punctuation">(</span><span class="token keyword">null</span><span class="token punctuation">,</span> <span class="token string">'uploads/'</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
+                <span class="token punctuation">}</span><span class="token punctuation">,</span>
+                <span class="token function">filename</span><span class="token punctuation">:</span> <span class="token punctuation">(</span><span class="token variable">req</span><span class="token punctuation">,</span> <span class="token variable">file</span><span class="token punctuation">,</span> <span class="token variable">cb</span><span class="token punctuation">)</span> <span class="token operator">=></span> <span class="token punctuation">{</span>
+                    <span class="token comment">// Create a unique filename to prevent conflicts</span>
+                    <span class="token const">const</span> uniqueSuffix <span class="token operator">=</span> <span class="token function">Date</span><span class="token punctuation">.</span><span class="token function">now</span><span class="token punctuation">(</span><span class="token punctuation">)</span> <span class="token operator">+</span> <span class="token string">'-'</span> <span class="token operator">+</span> <span class="token function">Math</span><span class="token punctuation">.</span><span class="token function">round</span><span class="token punctuation">(</span><span class="token function">Math</span><span class="token punctuation">.</span><span class="token function">random</span><span class="token punctuation">(</span><span class="token punctuation">)</span> <span class="token operator">*</span> <span class="token number">1E9</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
+                    <span class="token function">cb</span><span class="token punctuation">(</span><span class="token keyword">null</span><span class="token punctuation">,</span> file<span class="token punctuation">.</span><span class="token variable">fieldname</span> <span class="token operator">+</span> <span class="token string">'-'</span> <span class="token operator">+</span> uniqueSuffix <span class="token operator">+</span> path<span class="token punctuation">.</span><span class="token function">extname</span><span class="token punctuation">(</span>file<span class="token punctuation">.</span><span class="token variable">originalname</span><span class="token punctuation">)</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
+                <span class="token punctuation">}</span>
+            <span class="token punctuation">}</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
+
+            <span class="token comment">// Initialize Multer with the storage configuration</span>
+            <span class="token const">const</span> upload <span class="token operator">=</span> <span class="token function">multer</span><span class="token punctuation">(</span><span class="token punctuation">{</span> <span class="token variable">storage</span><span class="token punctuation">:</span> storage <span class="token punctuation">}</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
+
+            <span class="token comment">// Serve the HTML file</span>
+            app<span class="token punctuation">.</span><span class="token function">get</span><span class="token punctuation">(</span><span class="token string">'/'</span><span class="token punctuation">,</span> <span class="token punctuation">(</span><span class="token variable">req</span><span class="token punctuation">,</span> <span class="token variable">res</span><span class="token punctuation">)</span> <span class="token operator">=></span> <span class="token punctuation">{</span>
+                <span class="token function">res</span><span class="token punctuation">.</span><span class="token function">sendFile</span><span class="token punctuation">(</span>path<span class="token punctuation">.</span><span class="token function">join</span><span class="token punctuation">(</span><span class="token variable">__dirname</span><span class="token punctuation">,</span> <span class="token string">'index.html'</span><span class="token punctuation">)</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
+            <span class="token punctuation">}</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
+
+            <span class="token comment">// Handle the file upload POST request</span>
+            app<span class="token punctuation">.</span><span class="token function">post</span><span class="token punctuation">(</span><span class="token string">'/upload'</span><span class="token punctuation">,</span> upload<span class="token punctuation">.</span><span class="token function">single</span><span class="token punctuation">(</span><span class="token string">'myFile'</span><span class="token punctuation">)</span><span class="token punctuation">,</span> <span class="token punctuation">(</span><span class="token variable">req</span><span class="token punctuation">,</span> <span class="token variable">res</span><span class="token punctuation">)</span> <span class="token operator">=></span> <span class="token punctuation">{</span>
+                <span class="token keyword">if</span> <span class="token punctuation">(</span><span class="token operator">!</span><span class="token variable">req</span><span class="token punctuation">.</span><span class="token variable">file</span><span class="token punctuation">)</span> <span class="token punctuation">{</span>
+                    <span class="token keyword">return</span> <span class="token function">res</span><span class="token punctuation">.</span><span class="token function">status</span><span class="token punctuation">(</span><span class="token number">400</span><span class="token punctuation">)</span><span class="token punctuation">.</span><span class="token function">send</span><span class="token punctuation">(</span><span class="token string">'No file uploaded.'</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
+                <span class="token punctuation">}</span>
+                <span class="token comment">// Access the uploaded file info from req.file</span>
+                <span class="token function">console</span><span class="token punctuation">.</span><span class="token function">log</span><span class="token punctuation">(</span><span class="token variable">req</span><span class="token punctuation">.</span><span class="token variable">file</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
+                <span class="token function">res</span><span class="token punctuation">.</span><span class="token function">send</span><span class="token punctuation">(</span><span class="token string">`File uploaded successfully! Filename: ${</span><span class="token variable">req</span><span class="token punctuation">.</span><span class="token variable">file</span><span class="token punctuation">.</span><span class="token variable">filename</span><span class="token string">}`</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
+            <span class="token punctuation">}</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
+
+            <span class="token comment">// Start the server</span>
+            app<span class="token punctuation">.</span><span class="token function">listen</span><span class="token punctuation">(</span><span class="token variable">PORT</span><span class="token punctuation">,</span> <span class="token punctuation">(</span><span class="token punctuation">)</span> <span class="token operator">=></span> <span class="token punctuation">{</span>
+                <span class="token function">console</span><span class="token punctuation">.</span><span class="token function">log</span><span class="token punctuation">(</span><span class="token string">`Server running at http://localhost:${</span><span class="token variable">PORT</span><span class="token string">}`</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
+            <span class="token punctuation">}</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
+        </pre>
+      </div>
+      <p>
+        When a user submits the form, the `upload.single('myFile')` middleware
+        will process the file, save it to the `uploads/` directory, and add the
+        file's information to `req.file` before passing control to the route
+        handler.
+      </p>
+      <p>
+        This video explains how to handle file uploads in Node.js using Express
+        and Multer.
+      </p>
+      <p>How to Upload Files in Node.js Using Express and Multer</p>
+      <p>How to Upload Files in Node.js Using Express and Multer - YouTube</p>
+      <p>James Q Quick · 102K views</p>
+
+      <hr />
+      <h2>How to handle multiple fields or files in backend using multer</h2>
+      <p>
+        To handle multiple fields or files in the backend using Multer, you can
+        use the `upload.array()` or `upload.fields()` methods, depending on
+        whether the files share the same field name or have different ones. Both
+        methods simplify processing multiple file uploads from a single form.
+      </p>
+
+      <h3>
+        1. Handling Multiple Files with the Same Field Name: `upload.array()`
+      </h3>
+      <p>
+        The `upload.array()` method is used when a user can upload multiple
+        files using a single <code>&lt;input type="file"&gt;</code> element with
+        the `multiple` attribute. The files are all associated with the same
+        field name.
+      </p>
+      <h4>HTML Form:</h4>
+      <div class="code-container">
+        <pre class="code-block language-html">
+            <span class="token tag">&lt;form</span> <span class="token attr-name">action</span><span class="token attr-value">="/upload-array"</span> <span class="token attr-name">method</span><span class="token attr-value">="post"</span> <span class="token attr-name">enctype</span><span class="token attr-value">="multipart/form-data"</span><span class="token tag">&gt;</span>
+            <span class="token tag">&lt;input</span> <span class="token attr-name">type</span><span class="token attr-value">="file"</span> <span class="token attr-name">name</span><span class="token attr-value">="galleryPhotos"</span> <span class="token attr-name">multiple</span><span class="token tag">&gt;</span>
+            <span class="token tag">&lt;button</span> <span class="token attr-name">type</span><span class="token attr-value">="submit"</span><span class="token tag">&gt;</span>Upload Photos<span class="token tag">&lt;/button&gt;</span>
+            <span class="token tag">&lt;/form&gt;</span>
+        </pre>
+      </div>
+      <h4>Backend (Express.js with Multer):</h4>
+      <p>
+        You use `upload.array(fieldname, [maxCount])` as a middleware. The
+        uploaded files will be available in the `req.files` array.
+      </p>
+      <div class="code-container">
+        <pre class="code-block language-javascript">
+            <span class="token const">const</span> express <span class="token operator">=</span> <span class="token function">require</span><span class="token punctuation">(</span><span class="token string">'express'</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
+            <span class="token const">const</span> multer <span class="token operator">=</span> <span class="token function">require</span><span class="token punctuation">(</span><span class="token string">'multer'</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
+            <span class="token const">const</span> app <span class="token operator">=</span> <span class="token function">express</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
+
+            <span class="token const">const</span> upload <span class="token operator">=</span> <span class="token function">multer</span><span class="token punctuation">(</span><span class="token punctuation">{</span> <span class="token variable">dest</span><span class="token punctuation">:</span> <span class="token string">'uploads/'</span> <span class="token punctuation">}</span><span class="token punctuation">)</span><span class="token punctuation">;</span> <span class="token comment">// Files will be saved in the 'uploads' directory</span>
+
+            <span class="token comment">// `galleryPhotos` is the field name from the form</span>
+            app<span class="token punctuation">.</span><span class="token function">post</span><span class="token punctuation">(</span><span class="token string">'/upload-array'</span><span class="token punctuation">,</span> upload<span class="token punctuation">.</span><span class="token function">array</span><span class="token punctuation">(</span><span class="token string">'galleryPhotos'</span><span class="token punctuation">,</span> <span class="token number">10</span><span class="token punctuation">)</span><span class="token punctuation">,</span> <span class="token punctuation">(</span><span class="token variable">req</span><span class="token punctuation">,</span> <span class="token variable">res</span><span class="token punctuation">)</span> <span class="token operator">=></span> <span class="token punctuation">{</span>
+                <span class="token comment">// `req.files` contains an array of all uploaded files</span>
+                <span class="token function">console</span><span class="token punctuation">.</span><span class="token function">log</span><span class="token punctuation">(</span><span class="token variable">req</span><span class="token punctuation">.</span><span class="token variable">files</span><span class="token punctuation">)</span><span class="token punctuation">;</span> 
+                <span class="token comment">// `req.body` contains the values of any other text fields</span>
+                <span class="token function">console</span><span class="token punctuation">.</span><span class="token function">log</span><span class="token punctuation">(</span><span class="token variable">req</span><span class="token punctuation">.</span><span class="token variable">body</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
+
+                <span class="token keyword">if</span> <span class="token punctuation">(</span><span class="token variable">req</span><span class="token punctuation">.</span><span class="token variable">files</span><span class="token punctuation">.</span><span class="token variable">length</span> <span class="token operator">===</span> <span class="token number">0</span><span class="token punctuation">)</span> <span class="token punctuation">{</span>
+                    <span class="token keyword">return</span> <span class="token function">res</span><span class="token punctuation">.</span><span class="token function">status</span><span class="token punctuation">(</span><span class="token number">400</span><span class="token punctuation">)</span><span class="token punctuation">.</span><span class="token function">send</span><span class="token punctuation">(</span><span class="token string">'No files were uploaded.'</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
+                <span class="token punctuation">}</span>
+
+                <span class="token function">res</span><span class="token punctuation">.</span><span class="token function">send</span><span class="token punctuation">(</span><span class="token string">`Successfully uploaded ${</span><span class="token variable">req</span><span class="token punctuation">.</span><span class="token variable">files</span><span class="token punctuation">.</span><span class="token variable">length</span><span class="token string">} files!`</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
+            <span class="token punctuation">}</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
+
+            app<span class="token punctuation">.</span><span class="token function">listen</span><span class="token punctuation">(</span><span class="token number">3000</span><span class="token punctuation">,</span> <span class="token punctuation">(</span><span class="token punctuation">)</span> <span class="token operator">=></span> <span class="token function">console</span><span class="token punctuation">.</span><span class="token function">log</span><span class="token punctuation">(</span><span class="token string">'Server running on port 3000'</span><span class="token punctuation">)</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
+        </pre>
+      </div>
+
+      <h3>
+        2. Handling Multiple Files with Different Field Names: `upload.fields()`
+      </h3>
+      <p>
+        The `upload.fields()` method is used when your form has multiple
+        <code>&lt;input type="file"&gt;</code> elements, each with a different
+        `name` attribute.
+      </p>
+      <h4>HTML Form:</h4>
+      <div class="code-container">
+        <pre class="code-block language-html">
+            <span class="token tag">&lt;form</span> <span class="token attr-name">action</span><span class="token attr-value">="/upload-fields"</span> <span class="token attr-name">method</span><span class="token attr-value">="post"</span> <span class="token attr-name">enctype</span><span class="token attr-value">="multipart/form-data"</span><span class="token tag">&gt;</span>
+            <span class="token tag">&lt;label</span> <span class="token attr-name">for</span><span class="token attr-value">="avatar"</span><span class="token tag">&gt;</span>Profile Picture:<span class="token tag">&lt;/label&gt;</span>
+            <span class="token tag">&lt;input</span> <span class="token attr-name">type</span><span class="token attr-value">="file"</span> <span class="token attr-name">name</span><span class="token attr-value">="avatar"</span><span class="token tag">&gt;</span>
+            <span class="token tag">&lt;br&gt;&lt;br&gt;</span>
+            <span class="token tag">&lt;label</span> <span class="token attr-name">for</span><span class="token attr-value">="coverPhoto"</span><span class="token tag">&gt;</span>Cover Photo:<span class="token tag">&lt;/label&gt;</span>
+            <span class="token tag">&lt;input</span> <span class="token attr-name">type</span><span class="token attr-value">="file"</span> <span class="token attr-name">name</span><span class="token attr-value">="coverPhoto"</span><span class="token tag">&gt;</span>
+            <span class="token tag">&lt;br&gt;&lt;br&gt;</span>
+            <span class="token tag">&lt;button</span> <span class="token attr-name">type</span><span class="token attr-value">="submit"</span><span class="token tag">&gt;</span>Upload Files<span class="token tag">&lt;/button&gt;</span>
+            <span class="token tag">&lt;/form&gt;</span>
+        </pre>
+      </div>
+      <h4>Backend (Express.js with Multer):</h4>
+      <p>
+        You pass an array of objects to `upload.fields()`. Each object specifies
+        a field name and an optional `maxCount`. The uploaded files are
+        available in `req.files`, which is an object where the keys are the
+        field names.
+      </p>
+      <div class="code-container">
+        <pre class="code-block language-javascript">
+            <span class="token const">const</span> express <span class="token operator">=</span> <span class="token function">require</span><span class="token punctuation">(</span><span class="token string">'express'</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
+            <span class="token const">const</span> multer <span class="token operator">=</span> <span class="token function">require</span><span class="token punctuation">(</span><span class="token string">'multer'</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
+            <span class="token const">const</span> app <span class="token operator">=</span> <span class="token function">express</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
+
+            <span class="token const">const</span> upload <span class="token operator">=</span> <span class="token function">multer</span><span class="token punctuation">(</span><span class="token punctuation">{</span> <span class="token variable">dest</span><span class="token punctuation">:</span> <span class="token string">'uploads/'</span> <span class="token punctuation">}</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
+
+            <span class="token comment">// The array specifies the field names Multer should look for</span>
+            app<span class="token punctuation">.</span><span class="token function">post</span><span class="token punctuation">(</span><span class="token string">'/upload-fields'</span><span class="token punctuation">,</span> upload<span class="token punctuation">.</span><span class="token function">fields</span><span class="token punctuation">(</span><span class="token punctuation">[</span>
+                <span class="token punctuation">{</span> <span class="token variable">name</span><span class="token punctuation">:</span> <span class="token string">'avatar'</span><span class="token punctuation">,</span> <span class="token variable">maxCount</span><span class="token punctuation">:</span> <span class="token number">1</span> <span class="token punctuation">}</span><span class="token punctuation">,</span>
+                <span class="token punctuation">{</span> <span class="token variable">name</span><span class="token punctuation">:</span> <span class="token string">'coverPhoto'</span><span class="token punctuation">,</span> <span class="token variable">maxCount</span><span class="token punctuation">:</span> <span class="token number">1</span> <span class="token punctuation">}</span>
+            <span class="token punctuation">]</span><span class="token punctuation">)</span><span class="token punctuation">,</span> <span class="token punctuation">(</span><span class="token variable">req</span><span class="token punctuation">,</span> <span class="token variable">res</span><span class="token punctuation">)</span> <span class="token operator">=></span> <span class="token punctuation">{</span>
+                <span class="token comment">// `req.files` is an object where keys are the field names</span>
+                <span class="token function">console</span><span class="token punctuation">.</span><span class="token function">log</span><span class="token punctuation">(</span><span class="token variable">req</span><span class="token punctuation">.</span><span class="token variable">files</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
+                <span class="token comment">/* Example output:</span>
+                <span class="token comment">{ </span>
+                <span class="token comment">  avatar: [ { ... } ],</span>
+                <span class="token comment">  coverPhoto: [ { ... } ]</span>
+                <span class="token comment">}</span>
+                <span class="token comment">*/</span>
+                
+                <span class="token comment">// You can access files by their field name</span>
+                <span class="token keyword">if</span> <span class="token punctuation">(</span><span class="token variable">req</span><span class="token punctuation">.</span><span class="token variable">files</span><span class="token punctuation">[</span><span class="token string">'avatar'</span><span class="token punctuation">]</span> <span class="token operator">&amp;&amp;</span> <span class="token variable">req</span><span class="token punctuation">.</span><span class="token variable">files</span><span class="token punctuation">[</span><span class="token string">'coverPhoto'</span><span class="token punctuation">]</span><span class="token punctuation">)</span> <span class="token punctuation">{</span>
+                    <span class="token function">console</span><span class="token punctuation">.</span><span class="token function">log</span><span class="token punctuation">(</span><span class="token string">'Avatar:'</span><span class="token punctuation">,</span> <span class="token variable">req</span><span class="token punctuation">.</span><span class="token variable">files</span><span class="token punctuation">[</span><span class="token string">'avatar'</span><span class="token punctuation">]</span><span class="token punctuation">[</span><span class="token number">0</span><span class="token punctuation">]</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
+                    <span class="token function">console</span><span class="token punctuation">.</span><span class="token function">log</span><span class="token punctuation">(</span><span class="token string">'Cover Photo:'</span><span class="token punctuation">,</span> <span class="token variable">req</span><span class="token punctuation">.</span><span class="token variable">files</span><span class="token punctuation">[</span><span class="token string">'coverPhoto'</span><span class="token punctuation">]</span><span class="token punctuation">[</span><span class="token number">0</span><span class="token punctuation">]</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
+                    <span class="token function">res</span><span class="token punctuation">.</span><span class="token function">send</span><span class="token punctuation">(</span><span class="token string">'Successfully uploaded both avatar and cover photo!'</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
+                <span class="token punctuation">}</span> <span class="token keyword">else</span> <span class="token punctuation">{</span>
+                    <span class="token function">res</span><span class="token punctuation">.</span><span class="token function">status</span><span class="token punctuation">(</span><span class="token number">400</span><span class="token punctuation">)</span><span class="token punctuation">.</span><span class="token function">send</span><span class="token punctuation">(</span><span class="token string">'One or more files are missing.'</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
+                <span class="token punctuation">}</span>
+            <span class="token punctuation">}</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
+
+            app<span class="token punctuation">.</span><span class="token function">listen</span><span class="token punctuation">(</span><span class="token number">3000</span><span class="token punctuation">,</span> <span class="token punctuation">(</span><span class="token punctuation">)</span> <span class="token operator">=></span> <span class="token function">console</span><span class="token punctuation">.</span><span class="token function">log</span><span class="token punctuation">(</span><span class="token string">'Server running on port 3000'</span><span class="token punctuation">)</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
+        </pre>
+      </div>
+
+      <hr />
+      <h2>How Multer Works</h2>
+      <p>
+        Multer is a Node.js middleware that simplifies file uploads by handling
+        **multipart/form-data**, a special type of HTTP request used for forms
+        that include files. It works by parsing the incoming request body and
+        extracting the files and text fields before they even reach your route
+        handler.
+      </p>
+      <p>Here's a step-by-step breakdown of how it works:</p>
+
+      <h3>1. Request Initiation</h3>
+      <p>
+        When a user submits an HTML form containing a file input, their browser
+        sends an HTTP request to your server. This request has a `Content-Type`
+        header of `multipart/form-data`. Unlike a standard `POST` request with a
+        simple key=value body, `multipart/form-data` breaks the body into parts,
+        with each part representing a form field or an uploaded file. Each part
+        has its own `Content-Disposition` header and content.
+      </p>
+
+      <h3>2. Multer as Middleware</h3>
+      <p>
+        You integrate Multer into your Express.js application as middleware. For
+        example, `app.post('/upload', upload.single('myFile'), (req, res) => {
+        ... })`. When the server receives the POST request, Multer intercepts
+        it.
+      </p>
+
+      <h3>3. Parsing the Request Body</h3>
+      <p>
+        Multer uses a library called Busboy behind the scenes to efficiently
+        parse the `multipart/form-data` stream. It reads the incoming request
+        data chunk by chunk, identifies the different parts (files and text
+        fields), and processes them.
+      </p>
+
+      <h3>4. Handling Files with Storage Engines</h3>
+      <p>
+        Multer then handles the uploaded files based on the **storage engine**
+        you've configured:
+      </p>
+      <ul>
+        <li>
+          **DiskStorage:** This is the most common option. Multer receives the
+          file data as a stream and writes it to a specified directory on your
+          server's disk. You can configure the `destination` (where to save the
+          file) and a `filename` function to give the file a unique name, which
+          is crucial to avoid overwriting existing files.
+        </li>
+        <li>
+          **MemoryStorage:** If you configure this, Multer doesn't save the file
+          to the disk. Instead, it holds the entire file in a buffer in your
+          server's memory (RAM). This is useful for small files or for scenarios
+          where you need to immediately process and send the file to another
+          service (like a cloud storage provider) without ever saving it
+          locally.
+        </li>
+      </ul>
+
+      <h3>5. Adding Data to the req Object</h3>
+      <p>
+        After parsing and processing the files, Multer adds the extracted data
+        to the request (req) object before passing it to your route handler.
+      </p>
+      <ul>
+        <li>
+          `req.body`: Any text fields from the form (e.g., `<input
+            type="text"
+            name="username"
+          />`) are populated into this object, just like with other body
+          parsers.
+        </li>
+        <li>
+          `req.file` or `req.files`: Multer adds the file metadata and data to
+          either `req.file` (for a single file) or `req.files` (for multiple
+          files). This object contains key information about the uploaded file,
+          such as the `originalname`, `mimetype`, `size`, and the final `path`
+          or `buffer` where the file is stored.
+        </li>
+      </ul>
+
+      <h3>6. Execution of the Route Handler</h3>
+      <p>
+        Once Multer has finished its job, it calls the `next()` function,
+        passing control to your route's callback function. At this point, you
+        can safely access `req.body` and `req.file`/`req.files` to continue
+        processing the form submission and the uploaded files.
+      </p>
+    </div>
+  </body>
+</html>

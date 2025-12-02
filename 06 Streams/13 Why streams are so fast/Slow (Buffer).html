@@ -1,0 +1,494 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>3D Water Tank Visualization</title>
+    <style>
+      body {
+        margin: 0;
+        padding: 0;
+        background: linear-gradient(135deg, #74b9ff, #0984e3);
+        font-family: Arial, sans-serif;
+        overflow: hidden;
+      }
+
+      #container {
+        width: 100vw;
+        height: 100vh;
+        position: relative;
+      }
+
+      #ui {
+        position: absolute;
+        top: 20px;
+        left: 20px;
+        color: white;
+        z-index: 100;
+        background: rgba(0, 0, 0, 0.7);
+        padding: 20px;
+        border-radius: 10px;
+        backdrop-filter: blur(10px);
+      }
+
+      #controls {
+        position: absolute;
+        bottom: 20px;
+        left: 50%;
+        transform: translateX(-50%);
+        z-index: 100;
+        display: flex;
+        gap: 10px;
+      }
+
+      button {
+        padding: 12px 24px;
+        border: none;
+        border-radius: 6px;
+        background: #00b894;
+        color: white;
+        cursor: pointer;
+        font-weight: bold;
+        transition: all 0.3s ease;
+      }
+
+      button:hover {
+        background: #00a085;
+        transform: translateY(-2px);
+      }
+
+      button:disabled {
+        background: #636e72;
+        cursor: not-allowed;
+        transform: none;
+      }
+
+      #status {
+        position: absolute;
+        top: 20px;
+        right: 20px;
+        color: white;
+        z-index: 100;
+        background: rgba(0, 0, 0, 0.7);
+        padding: 15px;
+        border-radius: 10px;
+        backdrop-filter: blur(10px);
+        text-align: center;
+      }
+
+      .status-filling {
+        border-left: 4px solid #f39c12;
+      }
+
+      .status-ready {
+        border-left: 4px solid #00b894;
+      }
+
+      .status-using {
+        border-left: 4px solid #74b9ff;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="container">
+      <div id="ui">
+        <h2 style="margin-top: 0">3D Water Tank - Batch Processing</h2>
+        <p>
+          <strong>Concept:</strong> Wait for entire tank to fill before using
+        </p>
+        <p><strong>Capacity:</strong> 10,000 Liters</p>
+        <p>
+          <strong>Current Level:</strong> <span id="waterLevel">0</span> Liters
+        </p>
+        <p><strong>Percentage:</strong> <span id="percentage">0</span>%</p>
+      </div>
+
+      <div id="status">
+        <div id="statusText">Ready to Fill</div>
+        <div id="statusDesc">Tank is empty</div>
+      </div>
+
+      <div id="controls">
+        <button id="startFilling">Start Filling Tank</button>
+        <button id="reset">Reset</button>
+        <button id="toggleView">Change View</button>
+      </div>
+    </div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script>
+      // Scene setup
+      let scene,
+        camera,
+        renderer,
+        tank,
+        water,
+        inputPipe,
+        tapPipe,
+        waterStream,
+        particles = [];
+      let waterLevel = 0;
+      let isFillingActive = false;
+      let canUseWater = false;
+      let animationId;
+      let cameraAngle = 0;
+
+      // Constants
+      const TANK_HEIGHT = 6;
+      const TANK_RADIUS = 2;
+      const MAX_WATER_LEVEL = TANK_HEIGHT - 0.3;
+      const FILL_RATE = 0.02;
+
+      function init() {
+        // Create scene
+        scene = new THREE.Scene();
+        scene.background = new THREE.Color(0x87ceeb);
+
+        // Create camera
+        camera = new THREE.PerspectiveCamera(
+          75,
+          window.innerWidth / window.innerHeight,
+          0.1,
+          1000
+        );
+        camera.position.set(8, 4, 8);
+        camera.lookAt(0, 2, 0);
+
+        // Create renderer
+        renderer = new THREE.WebGLRenderer({ antialias: true });
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        renderer.shadowMap.enabled = true;
+        renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+        document.getElementById('container').appendChild(renderer.domElement);
+
+        // Add lighting
+        const ambientLight = new THREE.AmbientLight(0xffffff, 0.6);
+        scene.add(ambientLight);
+
+        const directionalLight = new THREE.DirectionalLight(0xffffff, 0.8);
+        directionalLight.position.set(10, 10, 5);
+        directionalLight.castShadow = true;
+        directionalLight.shadow.mapSize.width = 2048;
+        directionalLight.shadow.mapSize.height = 2048;
+        scene.add(directionalLight);
+
+        createTank();
+        createWater();
+        createPipes();
+        createGround();
+        createParticles();
+
+        animate();
+      }
+
+      function createTank() {
+        // Tank walls (cylindrical)
+        const tankGeometry = new THREE.CylinderGeometry(
+          TANK_RADIUS,
+          TANK_RADIUS,
+          TANK_HEIGHT,
+          32,
+          1,
+          true
+        );
+        const tankMaterial = new THREE.MeshPhongMaterial({
+          color: 0x444444,
+          transparent: true,
+          opacity: 0.3,
+          side: THREE.DoubleSide,
+        });
+        tank = new THREE.Mesh(tankGeometry, tankMaterial);
+        tank.position.y = TANK_HEIGHT / 2;
+        tank.castShadow = true;
+        tank.receiveShadow = true;
+        scene.add(tank);
+
+        // Tank bottom
+        const bottomGeometry = new THREE.CylinderGeometry(
+          TANK_RADIUS,
+          TANK_RADIUS,
+          0.1,
+          32
+        );
+        const bottomMaterial = new THREE.MeshPhongMaterial({ color: 0x666666 });
+        const bottom = new THREE.Mesh(bottomGeometry, bottomMaterial);
+        bottom.position.y = 0.05;
+        bottom.castShadow = true;
+        bottom.receiveShadow = true;
+        scene.add(bottom);
+
+        // Tank rim
+        const rimGeometry = new THREE.TorusGeometry(
+          TANK_RADIUS + 0.1,
+          0.05,
+          8,
+          32
+        );
+        const rimMaterial = new THREE.MeshPhongMaterial({ color: 0x333333 });
+        const rim = new THREE.Mesh(rimGeometry, rimMaterial);
+        rim.position.y = TANK_HEIGHT;
+        scene.add(rim);
+      }
+
+      function createWater() {
+        const waterGeometry = new THREE.CylinderGeometry(
+          TANK_RADIUS - 0.05,
+          TANK_RADIUS - 0.05,
+          0.1,
+          32
+        );
+        const waterMaterial = new THREE.MeshPhongMaterial({
+          color: 0x0077be,
+          transparent: true,
+          opacity: 0.8,
+          shininess: 100,
+        });
+        water = new THREE.Mesh(waterGeometry, waterMaterial);
+        water.position.y = 0.05;
+        water.visible = false;
+        scene.add(water);
+      }
+
+      function createPipes() {
+        // Input pipe
+        const inputGeometry = new THREE.CylinderGeometry(0.1, 0.1, 2, 16);
+        const pipeMaterial = new THREE.MeshPhongMaterial({ color: 0x888888 });
+        inputPipe = new THREE.Mesh(inputGeometry, pipeMaterial);
+        inputPipe.position.set(-3, TANK_HEIGHT + 1, 0);
+        inputPipe.rotation.z = Math.PI / 4;
+        scene.add(inputPipe);
+
+        // Tap pipe
+        const tapGeometry = new THREE.CylinderGeometry(0.08, 0.08, 0.5, 16);
+        tapPipe = new THREE.Mesh(tapGeometry, pipeMaterial);
+        tapPipe.position.set(0, -0.3, TANK_RADIUS);
+        scene.add(tapPipe);
+
+        // Tap valve
+        const valveGeometry = new THREE.SphereGeometry(0.15, 16, 16);
+        const valveMaterial = new THREE.MeshPhongMaterial({
+          color: canUseWater ? 0x00b894 : 0xe74c3c,
+        });
+        const valve = new THREE.Mesh(valveGeometry, valveMaterial);
+        valve.position.set(0, -0.1, TANK_RADIUS + 0.2);
+        scene.add(valve);
+      }
+
+      function createGround() {
+        const groundGeometry = new THREE.PlaneGeometry(20, 20);
+        const groundMaterial = new THREE.MeshPhongMaterial({ color: 0x8fbc8f });
+        const ground = new THREE.Mesh(groundGeometry, groundMaterial);
+        ground.rotation.x = -Math.PI / 2;
+        ground.position.y = -1;
+        ground.receiveShadow = true;
+        scene.add(ground);
+      }
+
+      function createParticles() {
+        const particleGeometry = new THREE.SphereGeometry(0.02, 8, 8);
+        const particleMaterial = new THREE.MeshPhongMaterial({
+          color: 0x0077be,
+          transparent: true,
+          opacity: 0.8,
+        });
+
+        for (let i = 0; i < 50; i++) {
+          const particle = new THREE.Mesh(particleGeometry, particleMaterial);
+          particle.visible = false;
+          particles.push(particle);
+          scene.add(particle);
+        }
+      }
+
+      function updateWaterLevel() {
+        if (isFillingActive && waterLevel < MAX_WATER_LEVEL) {
+          waterLevel += FILL_RATE;
+
+          if (waterLevel > 0) {
+            water.visible = true;
+            water.scale.y = waterLevel / 0.1;
+            water.position.y = waterLevel / 2;
+          }
+
+          // Update particles during filling
+          updateParticles();
+
+          // Update UI
+          const liters = Math.round((waterLevel / MAX_WATER_LEVEL) * 10000);
+          const percentage = Math.round((waterLevel / MAX_WATER_LEVEL) * 100);
+          document.getElementById('waterLevel').textContent = liters;
+          document.getElementById('percentage').textContent = percentage;
+
+          // Check if tank is full
+          if (waterLevel >= MAX_WATER_LEVEL) {
+            isFillingActive = false;
+            canUseWater = true;
+            updateStatus(
+              'ready',
+              'Tank Full - Ready to Use!',
+              '10,000L capacity reached'
+            );
+            document.getElementById('startFilling').textContent = 'Use Water';
+            document.getElementById('startFilling').disabled = false;
+
+            // Hide input particles
+            particles.forEach((p) => (p.visible = false));
+
+            // Update valve color
+            scene.children.forEach((child) => {
+              if (
+                child.geometry instanceof THREE.SphereGeometry &&
+                child.position.z > 2
+              ) {
+                child.material.color.setHex(0x00b894);
+              }
+            });
+          } else {
+            updateStatus(
+              'filling',
+              'Filling Tank...',
+              `${liters}/10,000L - Please wait`
+            );
+          }
+        }
+      }
+
+      function updateParticles() {
+        if (isFillingActive) {
+          particles.forEach((particle, index) => {
+            if (index % 3 === 0) {
+              // Show every 3rd particle
+              particle.visible = true;
+              particle.position.set(
+                -2 + Math.random() * 0.2,
+                TANK_HEIGHT - 1 - ((index * 0.1) % 3),
+                Math.random() * 0.2
+              );
+            }
+          });
+        }
+      }
+
+      function updateStatus(type, title, description) {
+        const statusEl = document.getElementById('status');
+        statusEl.className = `status-${type}`;
+        document.getElementById('statusText').textContent = title;
+        document.getElementById('statusDesc').textContent = description;
+      }
+
+      function startFilling() {
+        if (!isFillingActive && !canUseWater) {
+          isFillingActive = true;
+          updateStatus('filling', 'Filling Tank...', 'Water input active');
+          document.getElementById('startFilling').disabled = true;
+        } else if (canUseWater) {
+          // Simulate using water
+          updateStatus('using', 'Water In Use!', 'Batch processing active');
+          document.getElementById('startFilling').textContent = 'Water in Use';
+          document.getElementById('startFilling').disabled = true;
+
+          // Create output water stream effect
+          createWaterStream();
+        }
+      }
+
+      function createWaterStream() {
+        if (waterStream) scene.remove(waterStream);
+
+        const streamGeometry = new THREE.CylinderGeometry(0.05, 0.08, 1.5, 16);
+        const streamMaterial = new THREE.MeshPhongMaterial({
+          color: 0x0077be,
+          transparent: true,
+          opacity: 0.7,
+        });
+        waterStream = new THREE.Mesh(streamGeometry, streamMaterial);
+        waterStream.position.set(0, -1, TANK_RADIUS + 0.5);
+        scene.add(waterStream);
+      }
+
+      function resetTank() {
+        waterLevel = 0;
+        isFillingActive = false;
+        canUseWater = false;
+        water.visible = false;
+        particles.forEach((p) => (p.visible = false));
+        if (waterStream) {
+          scene.remove(waterStream);
+          waterStream = null;
+        }
+
+        // Update UI
+        document.getElementById('waterLevel').textContent = '0';
+        document.getElementById('percentage').textContent = '0';
+        document.getElementById('startFilling').textContent =
+          'Start Filling Tank';
+        document.getElementById('startFilling').disabled = false;
+        updateStatus('ready', 'Ready to Fill', 'Tank is empty');
+
+        // Reset valve color
+        scene.children.forEach((child) => {
+          if (
+            child.geometry instanceof THREE.SphereGeometry &&
+            child.position.z > 2
+          ) {
+            child.material.color.setHex(0xe74c3c);
+          }
+        });
+      }
+
+      function toggleCameraView() {
+        cameraAngle += Math.PI / 2;
+        const radius = 10;
+        camera.position.x = Math.cos(cameraAngle) * radius;
+        camera.position.z = Math.sin(cameraAngle) * radius;
+        camera.lookAt(0, 2, 0);
+      }
+
+      function animate() {
+        animationId = requestAnimationFrame(animate);
+
+        updateWaterLevel();
+
+        // Gentle camera movement
+        const time = Date.now() * 0.001;
+        camera.position.y = 4 + Math.sin(time * 0.5) * 0.5;
+
+        // Water surface animation
+        if (water.visible) {
+          water.rotation.y += 0.005;
+        }
+
+        // Particle animation
+        particles.forEach((particle, index) => {
+          if (particle.visible) {
+            particle.position.y -= 0.05;
+            if (particle.position.y < waterLevel) {
+              particle.visible = false;
+            }
+          }
+        });
+
+        renderer.render(scene, camera);
+      }
+
+      // Event listeners
+      document
+        .getElementById('startFilling')
+        .addEventListener('click', startFilling);
+      document.getElementById('reset').addEventListener('click', resetTank);
+      document
+        .getElementById('toggleView')
+        .addEventListener('click', toggleCameraView);
+
+      // Handle window resize
+      window.addEventListener('resize', () => {
+        camera.aspect = window.innerWidth / window.innerHeight;
+        camera.updateProjectionMatrix();
+        renderer.setSize(window.innerWidth, window.innerHeight);
+      });
+
+      // Initialize
+      init();
+    </script>
+  </body>
+</html>
